@@ -3,6 +3,8 @@ from .forms import AssistantForm
 from .services.ai_service import generate_ai_response
 from .services.client_factory import get_ai_client_instance
 from django.conf import settings
+from .services.error_handler import get_error_message
+import openai
 
 
 # Create your views here.
@@ -28,6 +30,8 @@ def home(request):
                 )
             except ValueError as error:
                 result = str(error)
+            except openai.APIError as error:
+                result = get_error_message(error)
             except Exception:
                 result = "Something went wrong. Please try again."
 

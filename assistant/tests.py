@@ -9,6 +9,8 @@ from unittest.mock import patch
 from assistant.services.client_factory import get_ai_client_instance
 from assistant.services.mock_client import MockAIClient
 from assistant.services.ai_client import get_ai_client
+import openai
+from assistant.services.error_handler import get_error_message
 
 
 class AIServiceTests(SimpleTestCase):
@@ -100,3 +102,20 @@ class OpenAIClientConfigTests(SimpleTestCase):
 
         with self.assertRaisesMessage(ValueError, "OPENAI_API_KEY is not configured."):
             get_ai_client()
+
+
+class ErrorHandlerTests(SimpleTestCase):
+
+    def test_timeout_error(self):
+        error = openai.APITimeoutError(request=None)
+
+        result = get_error_message(error)
+
+        self.assertEqual(result, "Request timed out. Please try again.")
+
+    def test_connection_error(self):
+        error = openai.APIConnectionError(request=None)
+
+        result = get_error_message(error)
+
+        self.assertEqual(result, "Connection problem. Please try again.")

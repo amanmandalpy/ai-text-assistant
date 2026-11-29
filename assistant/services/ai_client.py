@@ -14,6 +14,6 @@ def get_ai_client():
     if not api_key:
         raise ValueError("OPENAI_API_KEY is not configured.")
 
-    client = OpenAI(api_key=api_key)
+    client = OpenAI(api_key=api_key, timeout=30.0, max_retries=2)
 
     return client
