@@ -8,6 +8,7 @@ from django.test import override_settings
 from unittest.mock import patch
 from assistant.services.client_factory import get_ai_client_instance
 from assistant.services.mock_client import MockAIClient
+from assistant.services.ai_client import get_ai_client
 
 
 class AIServiceTests(SimpleTestCase):
@@ -90,3 +91,12 @@ class ClientFactoryTests(SimpleTestCase):
 
         with self.assertRaises(ValueError):
             get_ai_client_instance()
+
+
+class OpenAIClientConfigTests(SimpleTestCase):
+
+    @patch("assistant.services.ai_client.os.getenv", return_value=None)
+    def test_missing_api_key_raises_error(self, mock_getenv):
+
+        with self.assertRaisesMessage(ValueError, "OPENAI_API_KEY is not configured."):
+            get_ai_client()
