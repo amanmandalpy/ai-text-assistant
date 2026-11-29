@@ -1,7 +1,8 @@
 from django.shortcuts import render
 from .forms import AssistantForm
 from .services.ai_service import generate_ai_response
-from .services.mock_client import MockAIClient
+from .services.client_factory import get_ai_client_instance
+from django.conf import settings
 
 
 # Create your views here.
@@ -17,12 +18,13 @@ def home(request):
             action = form.cleaned_data["action"]
 
             try:
-                client = MockAIClient()
+                # client = MockAIClient()
+                client = get_ai_client_instance()
                 result = generate_ai_response(
                     client=client,
                     user_text=user_text,
                     action=action,
-                    model="mock-model",
+                    model=settings.OPENAI_MODEL,
                 )
             except ValueError as error:
                 result = str(error)
