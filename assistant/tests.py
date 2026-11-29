@@ -4,6 +4,11 @@ from django.test import SimpleTestCase
 
 from .services.ai_service import generate_ai_response
 
+from django.test import override_settings
+from unittest.mock import patch
+from assistant.services.client_factory import get_ai_client_instance
+from assistant.services.mock_client import MockAIClient
+
 
 class AIServiceTests(SimpleTestCase):
 
@@ -59,3 +64,29 @@ class AIServiceTests(SimpleTestCase):
     #         ),
     #         input="Explain Django",
     #     )
+
+
+class ClientFactoryTests(SimpleTestCase):
+
+    @override_settings(AI_MODE="mock")
+    def test_returns_mock_client(self):
+        client = get_ai_client_instance()
+
+        self.assertIsInstance(client, MockAIClient)
+
+    @override_settings(AI_MODE="openai")
+    @patch("assistant.services.client_factory.get_ai_client")
+    def test_returns_openai_client(self, mock_get_ai_client):
+        fake_client = Mock()
+        mock_get_ai_client.return_value = fake_client
+
+        client = get_ai_client_instance()
+
+        self.assertIs(client, fake_client)
+        mock_get_ai_client.assert_called_once()
+
+    @override_settings(AI_MODE="invalid")
+    def test_invalid_mode_raises_error(self):
+
+        with self.assertRaises(ValueError):
+            get_ai_client_instance()
