@@ -25,7 +25,9 @@ def home(request):
                     model="mock-model",
                 )
             except ValueError as error:
-                form.add_error("user_text", str(error))
+                result = str(error)
+            except Exception:
+                result = "Something went wrong. Please try again."
 
             # result = f"Your text: {user_text}\n" f"Selected action: {action}"
     else:
