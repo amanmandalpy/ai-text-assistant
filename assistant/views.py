@@ -52,7 +52,8 @@ def home(request):
             # result = f"Your text: {user_text}\n" f"Selected action: {action}"
     else:
         form = AssistantForm()
-    context = {"form": form, "result": result}
+    history = ChatHistory.objects.order_by("-created_at")[:10]
+    context = {"form": form, "result": result, "history": history}
     return render(request, "assistant/index.html", context)
     # user_text = request.POST.get("user_text", "").strip()
     # action = request.POST.get("action", "")

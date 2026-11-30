@@ -1,62 +1,49 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>AI Text Assistant</title>
 </head>
-
 <body>
 
     <h1>AI Text Assistant</h1>
-
     <p>Enter your text below.</p>
 
     <form method="POST">
-
         {% csrf_token %}
-
-
         {{ form.as_p }}
-        
-        <!-- <label>Enter your text:</label>
-
-        <br><br>
-
-        <textarea
-            name="user_text"
-            rows="6"
-            cols="50"
-            placeholder="Write something..."
-        ></textarea>
-
-        <br><br>
-        <label>Select Action:</label>
-        <br><br>
-        <select name="action">
-            <option value="summarize">Summarize</option>
-            <option value="explain">Explain</option>
-        </select> -->
-
         <button type="submit">Submit Text</button>
-
     </form>
-        {% if result %}
+
+    {% if result %}
         <h2>Assistant Result</h2>
-        <p>{{result}}</p>
-        {% endif %}
-    <!-- {% if result %}
-        <h2>Submitted successfully</h2>
-        <pre>{{result}}</pre>
-    {% endif %} -->
-    <!-- {% if user_text %}
-        <h2>Your Submitted Text:</h2>
-        <p>{{user_text}}</p>
-        <h2>Selected Action:</h2>
-        <p>{{ action }}</p>
-    {% endif %} -->
+        <p>{{ result }}</p>
+    {% endif %}
+
+    <hr>
+
+    <h2>Chat History</h2>
+
+    {% for chat in history %}
+        <div class="card mb-3 p-3">
+            <h5>Your Question:</h5>
+            <p>{{ chat.user_message }}</p>
+
+            <h5>AI Response:</h5>
+            <p>{{ chat.ai_response }}</p>
+
+            <small class="text-muted">
+                Action: {{ chat.action }}
+            </small>
+            <br>
+            <small class="text-muted">
+                Date: {{ chat.created_at|date:"d M Y, h:i A" }}
+            </small>
+        </div>
+    {% empty %}
+        <p>No chat history available.</p>
+    {% endfor %}
 
 </body>
 </html>
