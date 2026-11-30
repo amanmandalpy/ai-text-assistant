@@ -18,6 +18,10 @@ from django.test import TestCase
 from django.urls import reverse
 from unittest.mock import patch
 
+from django.test import TestCase
+from django.urls import reverse
+from assistant.models import ChatHistory
+
 
 class AIServiceTests(SimpleTestCase):
 
@@ -263,3 +267,35 @@ class AssistantViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
         self.assertContains(response, "Something went wrong. Please try again.")
+
+
+class ChatHistoryTests(TestCase):
+
+    def setUp(self):
+        self.chat = ChatHistory.objects.create(
+            user_message="Explain Django",
+            ai_response="Django is a Python web framework.",
+            action="explain",
+        )
+
+    def test_chat_history_is_saved(self):
+        chat = ChatHistory.objects.get(id=self.chat.id)
+
+        self.assertEqual(chat.user_message, "Explain Django")
+        self.assertEqual(chat.ai_response, "Django is a Python web framework.")
+
+    def test_delete_chat_success(self):
+        response = self.client.post(reverse("delete_chat", args=[self.chat.id]))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(ChatHistory.objects.filter(id=self.chat.id).exists())
+
+    def test_delete_chat_get_not_allowed(self):
+        response = self.client.get(reverse("delete_chat", args=[self.chat.id]))
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_delete_nonexistent_chat(self):
+        response = self.client.post(reverse("delete_chat", args=[99999]))
+
+        self.assertEqual(response.status_code, 404)
