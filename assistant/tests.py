@@ -11,6 +11,8 @@ from assistant.services.mock_client import MockAIClient
 from assistant.services.ai_client import get_ai_client
 import openai
 from assistant.services.error_handler import get_error_message
+from unittest.mock import patch
+from assistant.services.logger import logger
 
 
 class AIServiceTests(SimpleTestCase):
@@ -119,3 +121,20 @@ class ErrorHandlerTests(SimpleTestCase):
         result = get_error_message(error)
 
         self.assertEqual(result, "Connection problem. Please try again.")
+
+
+class LoggingTests(SimpleTestCase):
+
+    @patch("assistant.services.logger.logger.info")
+    def test_info_logging(self, mock_logger):
+
+        logger.info("AI Assistant started")
+
+        mock_logger.assert_called_once_with("AI Assistant started")
+
+    @patch("assistant.services.logger.logger.error")
+    def test_error_logging(self, mock_logger):
+
+        logger.error("AI request failed")
+
+        mock_logger.assert_called_once_with("AI request failed")

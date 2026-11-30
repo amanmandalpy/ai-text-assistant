@@ -5,6 +5,7 @@ from .services.client_factory import get_ai_client_instance
 from django.conf import settings
 from .services.error_handler import get_error_message
 import openai
+from .services.logger import logger
 
 
 # Create your views here.
@@ -29,10 +30,13 @@ def home(request):
                     model=settings.OPENAI_MODEL,
                 )
             except ValueError as error:
+                logger.warning("Input validation failed: %s", error)
                 result = str(error)
             except openai.APIError as error:
                 result = get_error_message(error)
             except Exception:
+                logger.exception("Unexpected error occurred")
+
                 result = "Something went wrong. Please try again."
 
             # result = f"Your text: {user_text}\n" f"Selected action: {action}"
