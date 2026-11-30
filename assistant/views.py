@@ -7,6 +7,7 @@ from .services.error_handler import get_error_message
 import openai
 from .services.logger import logger
 import logging
+from .models import ChatHistory
 
 logger = logging.getLogger("assistant")
 
@@ -32,6 +33,11 @@ def home(request):
                     user_text=user_text,
                     action=action,
                     model=settings.OPENAI_MODEL,
+                )
+                ChatHistory.objects.create(
+                    user_message=user_text,
+                    ai_response=result,
+                    action=action,
                 )
             except ValueError as error:
                 logger.warning("Input validation failed: %s", error)

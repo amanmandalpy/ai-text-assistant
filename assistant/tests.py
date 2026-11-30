@@ -14,6 +14,9 @@ import httpx
 from assistant.services.error_handler import get_error_message
 from unittest.mock import patch
 from assistant.services.logger import logger
+from django.test import TestCase
+from django.urls import reverse
+from unittest.mock import patch
 
 
 class AIServiceTests(SimpleTestCase):
@@ -172,3 +175,91 @@ class LoggingTests(SimpleTestCase):
         logger.error("AI request failed")
 
         mock_logger.assert_called_once_with("AI request failed")
+
+
+class AssistantViewTests(TestCase):
+
+    @patch("assistant.views.generate_ai_response")
+    @patch("assistant.views.get_ai_client_instance")
+    def test_home_post_success(self, mock_get_client, mock_generate_response):
+        mock_get_client.return_value = Mock()
+        mock_generate_response.return_value = "Django is a web framework."
+
+        response = self.client.post(
+            reverse("home"),
+            {
+                "user_text": "Explain Django",
+                "action": "explain",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(response, "Django is a web framework.")
+
+        mock_generate_response.assert_called_once()
+
+    def test_home_get_request(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "user_text")
+
+    def test_home_invalid_form(self):
+        response = self.client.post(
+            reverse("home"),
+            {
+                "user_text": "",
+                "action": "explain",
+            },
+        )
+        self.assertEqual(response.context["result"], "")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["form"].is_valid())
+
+    def test_invalid_action_does_not_call_ai(self):
+        with patch("assistant.views.get_ai_client_instance") as mock_client:
+            response = self.client.post(
+                reverse("home"),
+                {
+                    "user_text": "Explain Django",
+                    "action": "invalid",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["form"].is_valid())
+        mock_client.assert_not_called()
+
+    def test_empty_text_does_not_call_ai(self):
+        with patch("assistant.views.get_ai_client_instance") as mock_client:
+            response = self.client.post(
+                reverse("home"),
+                {
+                    "user_text": "",
+                    "action": "explain",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context["form"].is_valid())
+        mock_client.assert_not_called()
+
+    @patch("assistant.views.generate_ai_response")
+    @patch("assistant.views.get_ai_client_instance")
+    def test_ai_service_unexpected_error(self, mock_get_client, mock_generate_response):
+        mock_get_client.return_value = Mock()
+
+        mock_generate_response.side_effect = Exception("Unexpected API failure")
+
+        response = self.client.post(
+            reverse("home"),
+            {
+                "user_text": "Explain Django",
+                "action": "explain",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(response, "Something went wrong. Please try again.")
