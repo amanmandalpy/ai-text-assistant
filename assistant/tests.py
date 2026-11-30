@@ -22,6 +22,8 @@ from django.test import TestCase
 from django.urls import reverse
 from assistant.models import ChatHistory
 
+from assistant.models import ChatHistory
+
 
 class AIServiceTests(SimpleTestCase):
 
@@ -196,7 +198,16 @@ class AssistantViewTests(TestCase):
                 "action": "explain",
             },
         )
+        # Verify database record
+        self.assertEqual(ChatHistory.objects.count(), 1)
 
+        chat = ChatHistory.objects.first()
+
+        self.assertEqual(chat.user_message, "Explain Django")
+
+        self.assertEqual(chat.ai_response, "Django is a web framework.")
+
+        self.assertEqual(chat.action, "explain")
         self.assertEqual(response.status_code, 200)
 
         self.assertContains(response, "Django is a web framework.")
