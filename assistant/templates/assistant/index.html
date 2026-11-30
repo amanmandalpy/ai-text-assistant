@@ -41,6 +41,19 @@
                 Date: {{ chat.created_at|date:"d M Y, h:i A" }}
             </small>
         </div>
+        <form
+    method="POST"
+    action="{% url 'delete_chat' chat.id %}"
+>
+    {% csrf_token %}
+
+    <button
+        type="submit"
+        class="btn btn-danger btn-sm"
+    >
+        Delete Chat
+    </button>
+</form>
     {% empty %}
         <p>No chat history available.</p>
     {% endfor %}

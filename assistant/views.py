@@ -8,11 +8,15 @@ import openai
 from .services.logger import logger
 import logging
 from .models import ChatHistory
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
 
 logger = logging.getLogger("assistant")
 
 
 # Create your views here.
+
+
 def home(request):
     # user_text = ""
     # action = ""
@@ -60,3 +64,13 @@ def home(request):
 
     # context = {"user_text": user_text, "action": action}
     # return render(request, "assistant/index.html", context)
+
+
+@require_POST
+def delete_chat(request, chat_id):
+    chat = get_object_or_404(ChatHistory, id=chat_id)
+    chat.delete()
+
+    logger.info("Chat history deleted: %s", chat_id)
+
+    return redirect("home")
