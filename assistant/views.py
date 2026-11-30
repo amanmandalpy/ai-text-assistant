@@ -6,6 +6,9 @@ from django.conf import settings
 from .services.error_handler import get_error_message
 import openai
 from .services.logger import logger
+import logging
+
+logger = logging.getLogger("assistant")
 
 
 # Create your views here.
@@ -15,6 +18,7 @@ def home(request):
     result = ""
 
     if request.method == "POST":
+        logger.info("Assistant request received")
         form = AssistantForm(request.POST)
         if form.is_valid():
             user_text = form.cleaned_data["user_text"]
