@@ -8,7 +8,11 @@ class AssistantForm(forms.Form):
         min_length=3,
         max_length=1000,
         widget=forms.Textarea(
-            attrs={"rows": 6, "placeholder": "Write something here..."}
+            attrs={
+                "rows": 6,
+                "placeholder": "Write something here...",
+                "class": "text-input",
+            }
         ),
     )
 

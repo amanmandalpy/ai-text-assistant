@@ -1,4 +1,5 @@
 
+{% load static %}
 {% load markdown_extras %}
 
 <!DOCTYPE html>
@@ -6,131 +7,216 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AI Text Assistant</title>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 900px;
-            margin: 30px auto;
-            padding: 20px;
-            line-height: 1.6;
-        }
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-        .ai-response {
-            line-height: 1.7;
-            overflow-wrap: anywhere;
-        }
-
-        .ai-response pre {
-            background: #1e1e1e;
-            color: white;
-            padding: 15px;
-            border-radius: 8px;
-            overflow-x: auto;
-        }
-
-        .ai-response code {
-            font-family: Consolas, monospace;
-        }
-
-        .chat-history-item {
-            border: 1px solid #ddd;
-            padding: 18px;
-            margin: 20px 0;
-            border-radius: 8px;
-        }
-
-        .user-message {
-            background: #f3f4f6;
-            padding: 12px;
-            border-radius: 6px;
-            overflow-wrap: anywhere;
-        }
-
-        .delete-button {
-            background: #dc3545;
-            color: white;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .delete-button:hover {
-            background: #bb2d3b;
-        }
-    </style>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
 <body>
 
-    <h1>AI Text Assistant</h1>
-    <p>Enter your text below.</p>
+<div class="container">
+
+    <!-- Header -->
+    <header class="header">
+
+        <div class="logo">
+            <div class="logo-icon">✦</div>
+            <span>AI Assistant</span>
+        </div>
+
+        <div class="header-badge">
+            ✨ Powered by Gemini AI
+        </div>
+
+    </header>
+
+
+    <!-- Hero Section -->
+    <section class="hero">
+
+        <h1>
+            Your Personal <span>AI Assistant</span>
+        </h1>
+
+        <p>
+            Summarize, understand and translate text with the power of AI.
+        </p>
+
+    </section>
+
 
     <!-- Assistant Form -->
-    <form method="POST">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Submit Text</button>
-    </form>
+    <main class="assistant-card">
+
+        <h2 class="section-title">
+            What would you like to do today?
+        </h2>
+
+        <p class="section-description">
+            Enter your text and choose an action to get started.
+        </p>
+
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <label for="{{ form.user_text.id_for_label }}"
+                   class="input-label">
+                Enter your text
+            </label>
+
+            {{ form.user_text }}
+
+            {% if form.user_text.errors %}
+                <div class="form-error">
+                    {{ form.user_text.errors }}
+                </div>
+            {% endif %}
+
+
+            <div class="action-section">
+
+                <label class="input-label">
+                    Select an action
+                </label>
+
+                <div class="action-options">
+
+                    {% for value, label in form.action.field.choices %}
+
+                        <label class="action-option">
+
+                            <input
+                                type="radio"
+                                name="action"
+                                value="{{ value }}"
+                                {% if form.action.value == value or not form.action.value and value == "summarize" %}checked{% endif %}
+                            >
+
+                            <span>{{ label }}</span>
+
+                        </label>
+
+                    {% endfor %}
+
+                </div>
+
+                {% if form.action.errors %}
+                    <div class="form-error">
+                        {{ form.action.errors }}
+                    </div>
+                {% endif %}
+
+            </div>
+
+
+            <button type="submit" class="submit-btn">
+                Generate Response →
+            </button>
+
+        </form>
+
+    </main>
+
 
     <!-- Assistant Result -->
     {% if result %}
-        <h2>Assistant Result</h2>
 
-        <div class="ai-response">
-            {{ result|markdown_format }}
-        </div>
+        <section class="result-card">
+
+            <h2 class="result-title">
+                ✨ Assistant Result
+            </h2>
+
+            <div class="result-content ai-response">
+                {{ result|markdown_format }}
+            </div>
+
+        </section>
+
     {% endif %}
 
-    <hr>
 
     <!-- Chat History -->
-    <h2>Chat History</h2>
+    <section class="history-section">
 
-    {% for chat in history %}
+        <h2 class="section-title">
+            Recent Conversations
+        </h2>
 
-        <div class="chat-history-item">
+        <p class="section-description">
+            Your previous AI conversations.
+        </p>
 
-            <h4>Your Question:</h4>
 
-            <div class="user-message">
-                {{ chat.user_message }}
+        {% for chat in history %}
+
+            <article class="history-item">
+
+                <h3>Your Question</h3>
+
+                <p class="user-message">
+                    {{ chat.user_message }}
+                </p>
+
+
+                <h3>AI Response</h3>
+
+                <div class="result-content ai-response">
+                    {{ chat.ai_response|markdown_format }}
+                </div>
+
+
+                <div class="history-meta">
+
+                    <small>
+                        <strong>Action:</strong>
+                        {{ chat.get_action_display|default:chat.action }}
+                        &nbsp; | &nbsp;
+                        {{ chat.created_at|date:"d M Y, h:i A" }}
+                    </small>
+
+
+                    <form method="POST"
+                          action="{% url 'delete_chat' chat.id %}">
+
+                        {% csrf_token %}
+
+                        <button type="submit" class="delete-btn">
+                            Delete Chat
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="history-item">
+                <p>No chat history available yet.</p>
             </div>
 
-            <h4>AI Response:</h4>
+        {% endfor %}
 
-            <div class="ai-response">
-                {{ chat.ai_response|markdown_format }}
-            </div>
+    </section>
 
-            <p>
-                <strong>Action:</strong> {{ chat.action }}
-            </p>
 
-            <small>
-                Date: {{ chat.created_at|date:"d M Y, h:i A" }}
-            </small>
+    <!-- Footer -->
+    <footer class="footer">
+        Built with Django & Gemini AI
+    </footer>
 
-            <br><br>
-
-            <form method="POST"
-                  action="{% url 'delete_chat' chat.id %}">
-                {% csrf_token %}
-
-                <button type="submit" class="delete-button">
-                    Delete Chat
-                </button>
-            </form>
-
-        </div>
-
-    {% empty %}
-
-        <p>No chat history available.</p>
-
-    {% endfor %}
+</div>
 
 </body>
 </html>
