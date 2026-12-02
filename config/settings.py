@@ -19,13 +19,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 AI_MODE = os.getenv("AI_MODE", "mock")
 
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "your-configured_model")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+# OPENAI_MODEL = os.getenv("OPENAI_MODEL", "your-configured_model")
+# OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-lz6wi%d-g!0(g()7tml3sh$yl11g^6f&lqkc=&!p^zsv(q3$wc"
-
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ValueError("DJANGO_SECRET_KEY is not configured.")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 

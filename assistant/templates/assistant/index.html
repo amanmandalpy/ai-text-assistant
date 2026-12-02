@@ -1,61 +1,135 @@
+
+{% load markdown_extras %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Text Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .ai-response {
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .ai-response pre {
+            background: #1e1e1e;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .ai-response code {
+            font-family: Consolas, monospace;
+        }
+
+        .chat-history-item {
+            border: 1px solid #ddd;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .user-message {
+            background: #f3f4f6;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .delete-button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .delete-button:hover {
+            background: #bb2d3b;
+        }
+    </style>
 </head>
+
 <body>
 
     <h1>AI Text Assistant</h1>
     <p>Enter your text below.</p>
 
+    <!-- Assistant Form -->
     <form method="POST">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Submit Text</button>
     </form>
 
+    <!-- Assistant Result -->
     {% if result %}
         <h2>Assistant Result</h2>
-        <p>{{ result }}</p>
+
+        <div class="ai-response">
+            {{ result|markdown_format }}
+        </div>
     {% endif %}
 
     <hr>
 
+    <!-- Chat History -->
     <h2>Chat History</h2>
 
     {% for chat in history %}
-        <div class="card mb-3 p-3">
-            <h5>Your Question:</h5>
-            <p>{{ chat.user_message }}</p>
 
-            <h5>AI Response:</h5>
-            <p>{{ chat.ai_response }}</p>
+        <div class="chat-history-item">
 
-            <small class="text-muted">
-                Action: {{ chat.action }}
-            </small>
-            <br>
-            <small class="text-muted">
+            <h4>Your Question:</h4>
+
+            <div class="user-message">
+                {{ chat.user_message }}
+            </div>
+
+            <h4>AI Response:</h4>
+
+            <div class="ai-response">
+                {{ chat.ai_response|markdown_format }}
+            </div>
+
+            <p>
+                <strong>Action:</strong> {{ chat.action }}
+            </p>
+
+            <small>
                 Date: {{ chat.created_at|date:"d M Y, h:i A" }}
             </small>
-        </div>
-        <form
-    method="POST"
-    action="{% url 'delete_chat' chat.id %}"
->
-    {% csrf_token %}
 
-    <button
-        type="submit"
-        class="btn btn-danger btn-sm"
-    >
-        Delete Chat
-    </button>
-</form>
+            <br><br>
+
+            <form method="POST"
+                  action="{% url 'delete_chat' chat.id %}">
+                {% csrf_token %}
+
+                <button type="submit" class="delete-button">
+                    Delete Chat
+                </button>
+            </form>
+
+        </div>
+
     {% empty %}
+
         <p>No chat history available.</p>
+
     {% endfor %}
 
 </body>
