@@ -27,9 +27,6 @@ def home(request):
             user_text = form.cleaned_data["user_text"]
             action = form.cleaned_data["action"]
 
-            logger.info("User input: %s", user_text)
-            logger.info("Selected action: %s", action)
-
             try:
                 # Step 1: Check real-time questions
                 result = None
@@ -61,9 +58,25 @@ def home(request):
                 logger.warning("Validation error: %s", error)
                 result = str(error)
 
-            except genai_errors.APIError:
+            except genai_errors.APIError as error:
                 logger.exception("Gemini API error")
-                result = "Gemini API error. Please try again later."
+
+                status_code = getattr(error, "code", None)
+
+                if status_code == 429:
+                    result = "API rate limit reached. Please wait and try again."
+
+                elif status_code == 503:
+                    result = "AI service is temporarily busy. Please try again later."
+
+                elif status_code == 504:
+                    result = "AI service timed out. Please try again."
+
+                elif status_code in (400, 401, 403):
+                    result = "AI API configuration or request error. Please check the configuration."
+
+                else:
+                    result = "AI service error. Please try again later."
 
             except Exception:
                 logger.exception("Unexpected error occurred")

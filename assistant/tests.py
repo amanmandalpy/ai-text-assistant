@@ -1,28 +1,13 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
-from .services.ai_service import generate_ai_response
-
-from django.test import override_settings
-from unittest.mock import patch
+from assistant.models import ChatHistory
+from assistant.services.ai_service import generate_ai_response
+from assistant.services.prompt_builder import build_prompt
 from assistant.services.client_factory import get_ai_client_instance
-from assistant.services.mock_client import MockAIClient
-from assistant.services.ai_client import get_ai_client
-import openai
-import httpx
-from assistant.services.error_handler import get_error_message
-from unittest.mock import patch
 from assistant.services.logger import logger
-from django.test import TestCase
-from django.urls import reverse
-from unittest.mock import patch
-
-from django.test import TestCase
-from django.urls import reverse
-from assistant.models import ChatHistory
-
-from assistant.models import ChatHistory
 
 
 class AIServiceTests(SimpleTestCase):
@@ -71,99 +56,76 @@ class AIServiceTests(SimpleTestCase):
         self.assertEqual(result, "Django is a Python web framework.")
 
         # Verify API call
-        client.responses.create.assert_called_once_with(
-            model="test-model",
-            instructions=(
-                "Explain the text in simple English " "with a simple example."
-            ),
-            input="Explain Django",
+        expected_prompt = build_prompt(
+            "Explain Django",
+            "explain",
         )
 
-    # def test_generate_explanation(self):
+        expected_prompt = build_prompt(
+            "Explain Django",
+            "explain",
+        )
 
-    #     # Create a fake AI client
-    #     client = Mock()
+        client.responses.create.assert_called_once_with(
+            model="test-model",
+            instructions=expected_prompt["instructions"],
+            input=expected_prompt["input"],
+        )
 
-    #     # Define fake AI response
-    #     client.responses.create.return_value.output_text = (
-    #         "Django is a Python web framework."
-    #     )
 
-    #     # Call our service
-    #     result = generate_ai_response(
-    #         client=client,
-    #         user_text="Explain Django",
-    #         action="explain",
-    #         model="test-model",
-    #     )
+# def test_generate_explanation(self):
 
-    #     # Check the result
-    #     self.assertEqual(result, "Django is a Python web framework.")
+#     # Create a fake AI client
+#     client = Mock()
 
-    #     # Verify API request arguments
-    #     client.responses.create.assert_called_once_with(
-    #         model="test-model",
-    #         instructions=(
-    #             "Explain the text in simple English " "with a simple example."
-    #         ),
-    #         input="Explain Django",
-    #     )
+#     # Define fake AI response
+#     client.responses.create.return_value.output_text = (
+#         "Django is a Python web framework."
+#     )
+
+#     # Call our service
+#     result = generate_ai_response(
+#         client=client,
+#         user_text="Explain Django",
+#         action="explain",
+#         model="test-model",
+#     )
+
+#     # Check the result
+#     self.assertEqual(result, "Django is a Python web framework.")
+
+#     # Verify API request arguments
+#     client.responses.create.assert_called_once_with(
+#         model="test-model",
+#         instructions=(
+#             "Explain the text in simple English " "with a simple example."
+#         ),
+#         input="Explain Django",
+#     )
 
 
 class ClientFactoryTests(SimpleTestCase):
 
-    @override_settings(AI_MODE="mock")
-    def test_returns_mock_client(self):
-        client = get_ai_client_instance()
+    @override_settings(AI_MODE="gemini")
+    @patch("assistant.services.client_factory.GeminiAIClient")
+    def test_returns_gemini_client(self, mock_gemini_client):
 
-        self.assertIsInstance(client, MockAIClient)
-
-    @override_settings(AI_MODE="openai")
-    @patch("assistant.services.client_factory.get_ai_client")
-    def test_returns_openai_client(self, mock_get_ai_client):
         fake_client = Mock()
-        mock_get_ai_client.return_value = fake_client
+        mock_gemini_client.return_value = fake_client
 
         client = get_ai_client_instance()
 
         self.assertIs(client, fake_client)
-        mock_get_ai_client.assert_called_once()
+        mock_gemini_client.assert_called_once_with()
 
     @override_settings(AI_MODE="invalid")
     def test_invalid_mode_raises_error(self):
 
-        with self.assertRaises(ValueError):
+        with self.assertRaisesMessage(
+            ValueError,
+            "Unsupported AI mode: invalid",
+        ):
             get_ai_client_instance()
-
-
-class OpenAIClientConfigTests(SimpleTestCase):
-
-    @patch("assistant.services.ai_client.os.getenv", return_value=None)
-    def test_missing_api_key_raises_error(self, mock_getenv):
-
-        with self.assertRaisesMessage(ValueError, "OPENAI_API_KEY is not configured."):
-            get_ai_client()
-
-
-class ErrorHandlerTests(SimpleTestCase):
-
-    def test_timeout_error(self):
-        request = httpx.Request("POST", "https://api.openai.com/v1/responses")
-
-        error = openai.APITimeoutError(request=request)
-
-        result = get_error_message(error)
-
-        self.assertEqual(result, "Request timed out. Please try again.")
-
-    def test_connection_error(self):
-        request = httpx.Request("POST", "https://api.openai.com/v1/responses")
-
-        error = openai.APIConnectionError(request=request)
-
-        result = get_error_message(error)
-
-        self.assertEqual(result, "Connection problem. Please try again.")
 
 
 class LoggingTests(SimpleTestCase):
