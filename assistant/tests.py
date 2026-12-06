@@ -2,7 +2,7 @@ from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-
+import httpx
 from google.genai import errors as genai_errors
 
 from assistant.models import ChatHistory
@@ -358,6 +358,50 @@ class AssistantViewTests(TestCase):
             ChatHistory.objects.count(),
             0,
         )
+
+    def test_gemini_network_timeout(self):
+        with (
+            patch("assistant.views.get_ai_client_instance"),
+            patch(
+                "assistant.views.generate_ai_response",
+                side_effect=httpx.TimeoutException("Simulated timeout"),
+            ),
+        ):
+            response = self.client.post(
+                reverse("home"),
+                {
+                    "user_text": "Explain Django in simple words",
+                    "action": "explain",
+                },
+            )
+
+        self.assertContains(
+            response,
+            "The AI service took too long to respond.",
+        )
+        self.assertEqual(ChatHistory.objects.count(), 0)
+
+    def test_gemini_connection_error(self):
+        with (
+            patch("assistant.views.get_ai_client_instance"),
+            patch(
+                "assistant.views.generate_ai_response",
+                side_effect=httpx.ConnectError("Simulated connection failure"),
+            ),
+        ):
+            response = self.client.post(
+                reverse("home"),
+                {
+                    "user_text": "Explain Django in simple words",
+                    "action": "explain",
+                },
+            )
+
+        self.assertContains(
+            response,
+            "Could not connect to the AI service.",
+        )
+        self.assertEqual(ChatHistory.objects.count(), 0)
 
 
 # ==========================================

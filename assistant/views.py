@@ -1,4 +1,5 @@
 import logging
+import httpx
 
 from django.conf import settings
 from django.shortcuts import render, get_object_or_404, redirect
@@ -34,7 +35,7 @@ def home(request):
                 if action == "explain":
                     result = get_realtime_answer(user_text)
 
-                # Step 2: If not real-time, use Gemini
+                # Step 2: Use Gemini if no real-time answer exists
                 if result is None:
                     client = get_ai_client_instance()
 
@@ -45,7 +46,7 @@ def home(request):
                         model=settings.GEMINI_MODEL,
                     )
 
-                # Step 3: Save response in database
+                # Step 3: Save successful response
                 ChatHistory.objects.create(
                     user_message=user_text,
                     ai_response=result,
@@ -58,22 +59,38 @@ def home(request):
                 logger.warning("Validation error: %s", error)
                 result = str(error)
 
+            except httpx.TimeoutException:
+                logger.exception("Gemini request timed out")
+                result = "The AI service took too long to respond. " "Please try again."
+
+            except httpx.RequestError:
+                logger.exception("Gemini network connection error")
+                result = (
+                    "Could not connect to the AI service. "
+                    "Check your internet connection and try again."
+                )
+
             except genai_errors.APIError as error:
                 logger.exception("Gemini API error")
 
                 status_code = getattr(error, "code", None)
 
                 if status_code == 429:
-                    result = "API rate limit reached. Please wait and try again."
+                    result = "API rate limit reached. " "Please wait and try again."
 
                 elif status_code == 503:
-                    result = "AI service is temporarily busy. Please try again later."
+                    result = (
+                        "AI service is temporarily busy. " "Please try again later."
+                    )
 
                 elif status_code == 504:
-                    result = "AI service timed out. Please try again."
+                    result = "AI service timed out. " "Please try again."
 
                 elif status_code in (400, 401, 403):
-                    result = "AI API configuration or request error. Please check the configuration."
+                    result = (
+                        "AI API configuration or request error. "
+                        "Please check the configuration."
+                    )
 
                 else:
                     result = "AI service error. Please try again later."
