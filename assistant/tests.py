@@ -3,11 +3,17 @@ from unittest.mock import Mock, patch
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
+from google.genai import errors as genai_errors
+
 from assistant.models import ChatHistory
 from assistant.services.ai_service import generate_ai_response
 from assistant.services.prompt_builder import build_prompt
 from assistant.services.client_factory import get_ai_client_instance
 from assistant.services.logger import logger
+
+# ==========================================
+# 1. AI SERVICE TESTS
+# ==========================================
 
 
 class AIServiceTests(SimpleTestCase):
@@ -17,12 +23,15 @@ class AIServiceTests(SimpleTestCase):
 
         with self.assertRaises(ValueError):
             generate_ai_response(
-                client=client, user_text="", action="explain", model="test-model"
+                client=client,
+                user_text="",
+                action="explain",
+                model="test-model",
             )
+
         client.responses.create.assert_not_called()
 
     def test_invalid_action_raises_value_error(self):
-
         client = Mock()
 
         with self.assertRaises(ValueError):
@@ -36,15 +45,12 @@ class AIServiceTests(SimpleTestCase):
         client.responses.create.assert_not_called()
 
     def test_generate_explanation(self):
-        # Fake AI client
         client = Mock()
 
-        # Fake AI response
         client.responses.create.return_value.output_text = (
             "Django is a Python web framework."
         )
 
-        # Call service
         result = generate_ai_response(
             client=client,
             user_text="Explain Django",
@@ -52,13 +58,9 @@ class AIServiceTests(SimpleTestCase):
             model="test-model",
         )
 
-        # Verify response
-        self.assertEqual(result, "Django is a Python web framework.")
-
-        # Verify API call
-        expected_prompt = build_prompt(
-            "Explain Django",
-            "explain",
+        self.assertEqual(
+            result,
+            "Django is a Python web framework.",
         )
 
         expected_prompt = build_prompt(
@@ -73,35 +75,9 @@ class AIServiceTests(SimpleTestCase):
         )
 
 
-# def test_generate_explanation(self):
-
-#     # Create a fake AI client
-#     client = Mock()
-
-#     # Define fake AI response
-#     client.responses.create.return_value.output_text = (
-#         "Django is a Python web framework."
-#     )
-
-#     # Call our service
-#     result = generate_ai_response(
-#         client=client,
-#         user_text="Explain Django",
-#         action="explain",
-#         model="test-model",
-#     )
-
-#     # Check the result
-#     self.assertEqual(result, "Django is a Python web framework.")
-
-#     # Verify API request arguments
-#     client.responses.create.assert_called_once_with(
-#         model="test-model",
-#         instructions=(
-#             "Explain the text in simple English " "with a simple example."
-#         ),
-#         input="Explain Django",
-#     )
+# ==========================================
+# 2. GEMINI CLIENT FACTORY TESTS
+# ==========================================
 
 
 class ClientFactoryTests(SimpleTestCase):
@@ -128,6 +104,11 @@ class ClientFactoryTests(SimpleTestCase):
             get_ai_client_instance()
 
 
+# ==========================================
+# 3. LOGGING TESTS
+# ==========================================
+
+
 class LoggingTests(SimpleTestCase):
 
     @patch("assistant.services.logger.logger.info")
@@ -145,12 +126,23 @@ class LoggingTests(SimpleTestCase):
         mock_logger.assert_called_once_with("AI request failed")
 
 
+# ==========================================
+# 4. ASSISTANT VIEW TESTS
+# ==========================================
+
+
 class AssistantViewTests(TestCase):
 
     @patch("assistant.views.generate_ai_response")
     @patch("assistant.views.get_ai_client_instance")
-    def test_home_post_success(self, mock_get_client, mock_generate_response):
+    def test_home_post_success(
+        self,
+        mock_get_client,
+        mock_generate_response,
+    ):
+
         mock_get_client.return_value = Mock()
+
         mock_generate_response.return_value = "Django is a web framework."
 
         response = self.client.post(
@@ -160,29 +152,47 @@ class AssistantViewTests(TestCase):
                 "action": "explain",
             },
         )
-        # Verify database record
-        self.assertEqual(ChatHistory.objects.count(), 1)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            ChatHistory.objects.count(),
+            1,
+        )
 
         chat = ChatHistory.objects.first()
 
-        self.assertEqual(chat.user_message, "Explain Django")
+        self.assertEqual(
+            chat.user_message,
+            "Explain Django",
+        )
 
-        self.assertEqual(chat.ai_response, "Django is a web framework.")
+        self.assertEqual(
+            chat.ai_response,
+            "Django is a web framework.",
+        )
 
-        self.assertEqual(chat.action, "explain")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            chat.action,
+            "explain",
+        )
 
-        self.assertContains(response, "Django is a web framework.")
+        self.assertContains(
+            response,
+            "Django is a web framework.",
+        )
 
         mock_generate_response.assert_called_once()
 
     def test_home_get_request(self):
+
         response = self.client.get(reverse("home"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "user_text")
 
     def test_home_invalid_form(self):
+
         response = self.client.post(
             reverse("home"),
             {
@@ -190,12 +200,20 @@ class AssistantViewTests(TestCase):
                 "action": "explain",
             },
         )
-        self.assertEqual(response.context["result"], "")
+
         self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            response.context["result"],
+            "",
+        )
+
         self.assertFalse(response.context["form"].is_valid())
 
     def test_invalid_action_does_not_call_ai(self):
+
         with patch("assistant.views.get_ai_client_instance") as mock_client:
+
             response = self.client.post(
                 reverse("home"),
                 {
@@ -205,11 +223,15 @@ class AssistantViewTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertFalse(response.context["form"].is_valid())
+
         mock_client.assert_not_called()
 
     def test_empty_text_does_not_call_ai(self):
+
         with patch("assistant.views.get_ai_client_instance") as mock_client:
+
             response = self.client.post(
                 reverse("home"),
                 {
@@ -219,12 +241,100 @@ class AssistantViewTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertFalse(response.context["form"].is_valid())
+
         mock_client.assert_not_called()
+
+    # --------------------------------------
+    # Gemini API Error Tests
+    # --------------------------------------
+
+    def test_gemini_rate_limit_error(self):
+
+        self.assert_gemini_api_error(
+            429,
+            "API rate limit reached. Please wait and try again.",
+        )
+
+    def test_gemini_service_unavailable_error(self):
+
+        self.assert_gemini_api_error(
+            503,
+            "AI service is temporarily busy. Please try again later.",
+        )
+
+    def test_gemini_timeout_error(self):
+
+        self.assert_gemini_api_error(
+            504,
+            "AI service timed out. Please try again.",
+        )
+
+    def test_gemini_authentication_error(self):
+
+        for status_code in (401, 403):
+            with self.subTest(status_code=status_code):
+
+                self.assert_gemini_api_error(
+                    status_code,
+                    "AI API configuration or request error. "
+                    "Please check the configuration.",
+                )
+
+    def assert_gemini_api_error(
+        self,
+        status_code,
+        expected_message,
+    ):
+
+        api_error = genai_errors.APIError(
+            code=status_code,
+            response_json={
+                "message": "Simulated Gemini API error",
+            },
+        )
+
+        with (
+            patch("assistant.views.get_ai_client_instance") as mock_client,
+            patch("assistant.views.generate_ai_response") as mock_generate,
+        ):
+
+            mock_client.return_value = Mock()
+            mock_generate.side_effect = api_error
+
+            response = self.client.post(
+                reverse("home"),
+                {
+                    "user_text": "Explain Django clearly",
+                    "action": "explain",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            expected_message,
+        )
+
+        self.assertEqual(
+            ChatHistory.objects.count(),
+            0,
+        )
+
+    # --------------------------------------
+    # Unexpected Error Test
+    # --------------------------------------
 
     @patch("assistant.views.generate_ai_response")
     @patch("assistant.views.get_ai_client_instance")
-    def test_ai_service_unexpected_error(self, mock_get_client, mock_generate_response):
+    def test_ai_service_unexpected_error(
+        self,
+        mock_get_client,
+        mock_generate_response,
+    ):
+
         mock_get_client.return_value = Mock()
 
         mock_generate_response.side_effect = Exception("Unexpected API failure")
@@ -239,12 +349,26 @@ class AssistantViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-        self.assertContains(response, "Something went wrong. Please try again.")
+        self.assertContains(
+            response,
+            "Something went wrong. Please try again.",
+        )
+
+        self.assertEqual(
+            ChatHistory.objects.count(),
+            0,
+        )
+
+
+# ==========================================
+# 5. CHAT HISTORY TESTS
+# ==========================================
 
 
 class ChatHistoryTests(TestCase):
 
     def setUp(self):
+
         self.chat = ChatHistory.objects.create(
             user_message="Explain Django",
             ai_response="Django is a Python web framework.",
@@ -252,23 +376,35 @@ class ChatHistoryTests(TestCase):
         )
 
     def test_chat_history_is_saved(self):
+
         chat = ChatHistory.objects.get(id=self.chat.id)
 
-        self.assertEqual(chat.user_message, "Explain Django")
-        self.assertEqual(chat.ai_response, "Django is a Python web framework.")
+        self.assertEqual(
+            chat.user_message,
+            "Explain Django",
+        )
+
+        self.assertEqual(
+            chat.ai_response,
+            "Django is a Python web framework.",
+        )
 
     def test_delete_chat_success(self):
+
         response = self.client.post(reverse("delete_chat", args=[self.chat.id]))
 
         self.assertEqual(response.status_code, 302)
+
         self.assertFalse(ChatHistory.objects.filter(id=self.chat.id).exists())
 
     def test_delete_chat_get_not_allowed(self):
+
         response = self.client.get(reverse("delete_chat", args=[self.chat.id]))
 
         self.assertEqual(response.status_code, 405)
 
     def test_delete_nonexistent_chat(self):
+
         response = self.client.post(reverse("delete_chat", args=[99999]))
 
         self.assertEqual(response.status_code, 404)
