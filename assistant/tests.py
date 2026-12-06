@@ -419,6 +419,24 @@ class ChatHistoryTests(TestCase):
             action="explain",
         )
 
+    def test_chat_detail_success(self):
+        chat = ChatHistory.objects.create(
+            user_message="Explain Django",
+            ai_response="Django is a Python web framework.",
+            action="explain",
+        )
+
+        response = self.client.get(reverse("chat_detail", args=[chat.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Explain Django")
+        self.assertContains(response, "Django is a Python web framework.")
+
+    def test_chat_detail_not_found(self):
+        response = self.client.get(reverse("chat_detail", args=[99999]))
+
+        self.assertEqual(response.status_code, 404)
+
     def test_chat_history_is_saved(self):
 
         chat = ChatHistory.objects.get(id=self.chat.id)

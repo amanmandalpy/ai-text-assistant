@@ -1,0 +1,44 @@
+
+{% load static %}
+{% load markdown_extras %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Details | AI Text Assistant</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+    <main class="container">
+        <h1>Conversation Details</h1>
+
+        <p>
+            <strong>Action:</strong>
+            {{ chat.action|title }}
+        </p>
+
+        <p>
+            <strong>Date:</strong>
+            {{ chat.created_at|date:"d M Y, h:i A" }}
+        </p>
+
+        <hr>
+
+        <h2>Your Message</h2>
+        <div>{{ chat.user_message|linebreaksbr }}</div>
+
+        <hr>
+
+        <h2>AI Response</h2>
+        <div>{{ chat.ai_response|markdown_format }}</div>
+
+        <br>
+
+        <a href="{% url 'home' %}">Back to Home</a>
+    </main>
+
+</body>
+</html>

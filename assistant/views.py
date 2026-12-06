@@ -114,6 +114,20 @@ def home(request):
     return render(request, "assistant/index.html", context)
 
 
+def chat_detail(request, chat_id):
+    chat = get_object_or_404(ChatHistory, id=chat_id)
+
+    context = {
+        "chat": chat,
+    }
+
+    return render(
+        request,
+        "assistant/chat_detail.html",
+        context,
+    )
+
+
 @require_POST
 def delete_chat(request, chat_id):
     chat = get_object_or_404(ChatHistory, id=chat_id)
