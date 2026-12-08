@@ -1,0 +1,186 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | AI Assistant</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+
+</head>
+
+<body>
+
+    <main class="auth-container">
+
+        <section class="auth-card">
+
+            <!-- BRAND -->
+            <a href="{% url 'login' %}" class="auth-brand">
+
+                <div class="auth-brand-icon">✦</div>
+
+                <div class="auth-brand-text">
+                    <strong>AI Assistant</strong>
+                    <span>Smart Writing Workspace</span>
+                </div>
+
+            </a>
+
+
+            <!-- PAGE HEADING -->
+            <div class="auth-heading">
+
+                <div class="auth-label">
+                    👋 WELCOME BACK
+                </div>
+
+                <h1>Login to your account</h1>
+
+                <p>
+                    Enter your credentials to continue to your workspace.
+                </p>
+
+            </div>
+
+
+            <!-- LOGIN FORM -->
+            <form method="POST" id="loginForm">
+
+                {% csrf_token %}
+
+
+                <!-- USERNAME -->
+                <div class="auth-form-group">
+
+                    <label for="{{ form.username.id_for_label }}">
+                        Username
+                    </label>
+
+                    {{ form.username }}
+
+                    {% for error in form.username.errors %}
+                        <div class="auth-error">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- PASSWORD -->
+                <div class="auth-form-group">
+
+                    <label for="{{ form.password.id_for_label }}">
+                        Password
+                    </label>
+
+                    <div class="password-wrapper">
+
+                        {{ form.password }}
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-target="{{ form.password.id_for_label }}"
+                            aria-label="Show password">
+
+                            Show
+
+                        </button>
+
+                    </div>
+
+                    {% for error in form.password.errors %}
+                        <div class="auth-error">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- GENERAL ERRORS -->
+                {% if form.non_field_errors %}
+
+                    <div class="auth-error auth-general-error">
+
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- REDIRECT AFTER LOGIN -->
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+
+                <!-- SUBMIT BUTTON -->
+                <button
+                    type="submit"
+                    class="auth-submit-btn"
+                    id="loginButton">
+
+                    <span id="loginButtonText">
+                        Login
+                    </span>
+
+                    <span>→</span>
+
+                </button>
+
+            </form>
+
+
+            <!-- REGISTER LINK -->
+            <div class="auth-switch">
+
+                <p>
+                    Don't have an account?
+
+                    <a href="{% url 'register' %}">
+                        Create Account
+                    </a>
+                </p>
+
+            </div>
+
+
+            <!-- FOOTER -->
+            <div class="auth-footer">
+
+                <span>
+                    🔒 Secure login powered by Django authentication.
+                </span>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- EXTERNAL JAVASCRIPT -->
+    <script src="{% static 'js/auth.js' %}" defer></script>
+
+</body>
+</html>

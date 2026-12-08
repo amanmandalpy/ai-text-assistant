@@ -4,41 +4,176 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat Details | AI Text Assistant</title>
+
+    <title>Conversation Details | AI Assistant</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
+
 <body>
 
-    <main class="container">
-        <h1>Conversation Details</h1>
+<div class="app-container">
 
-        <p>
-            <strong>Action:</strong>
-            {{ chat.action|title }}
-        </p>
+    <!-- HEADER -->
+    <header class="header">
 
-        <p>
-            <strong>Date:</strong>
-            {{ chat.created_at|date:"d M Y, h:i A" }}
-        </p>
+        <a href="{% url 'home' %}" class="brand">
 
-        <hr>
+            <div class="brand-icon">✦</div>
 
-        <h2>Your Message</h2>
-        <div>{{ chat.user_message|linebreaksbr }}</div>
+            <div class="brand-text">
+                <strong>AI Assistant</strong>
+                <span>Smart Writing Workspace</span>
+            </div>
 
-        <hr>
+        </a>
 
-        <h2>AI Response</h2>
-        <div>{{ chat.ai_response|markdown_format }}</div>
+        <div class="header-right">
 
-        <br>
+            <span class="powered-badge">
+                <span class="status-dot"></span>
+                Powered by Gemini AI
+            </span>
 
-        <a href="{% url 'home' %}">Back to Home</a>
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="logout-btn">
+                    Logout
+                </button>
+            </form>
+
+        </div>
+
+    </header>
+
+
+    <!-- CHAT DETAIL -->
+    <main class="chat-detail-container">
+
+        <section class="chat-detail-card">
+
+            <!-- PAGE HEADER -->
+            <div class="chat-detail-header">
+
+                <div>
+                    <h1>Conversation Details</h1>
+
+                    <p class="chat-detail-meta">
+                        Your complete AI conversation
+                    </p>
+                </div>
+
+                <span class="history-action">
+                    {{ chat.action|title }}
+                </span>
+
+            </div>
+
+
+            <!-- CONVERSATION INFORMATION -->
+            <div class="chat-detail-meta">
+
+                <strong>Conversation ID:</strong>
+                #{{ chat.id }}
+
+                <br>
+
+                <strong>Created:</strong>
+                {{ chat.created_at|date:"d M Y, h:i A" }}
+
+            </div>
+
+
+            <!-- USER QUESTION -->
+            <div class="chat-detail-section">
+
+                <h2>Your Question</h2>
+
+                <div class="chat-detail-content">
+
+                    {{ chat.user_message|linebreaksbr }}
+
+                </div>
+
+            </div>
+
+
+            <!-- AI RESPONSE -->
+            <div class="chat-detail-section">
+
+                <h2>AI Generated Response</h2>
+
+                <div
+                    class="chat-detail-content ai-response"
+                    id="chatResponse">
+
+                    {{ chat.ai_response|markdown_format }}
+
+                </div>
+
+            </div>
+
+
+            <!-- ACTION BUTTONS -->
+            <div class="history-footer">
+
+                <a
+                    href="{% url 'home' %}"
+                    class="back-home-btn">
+
+                    ← Back to Home
+
+                </a>
+
+                <button
+                    type="button"
+                    class="copy-btn"
+                    id="copyDetailResponse">
+
+                    Copy Response
+
+                </button>
+
+            </div>
+
+        </section>
+
     </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="footer-brand">
+            ✦ AI Assistant
+        </div>
+
+        <p>Built with Django and Gemini AI</p>
+
+        <span>
+            © {% now "Y" %} AI Text Assistant
+        </span>
+
+    </footer>
+
+</div>
+
+
+<!-- EXTERNAL JAVASCRIPT -->
+<script src="{% static 'js/main.js' %}" defer></script>
 
 </body>
 </html>

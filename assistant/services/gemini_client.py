@@ -14,7 +14,13 @@ class GeminiAIClient:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is not configured.")
 
-        self.client = genai.Client(api_key=api_key)
+        # Configure API timeout: 30 seconds
+        http_options = types.HttpOptions(timeout=30000)
+
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=http_options,
+        )
 
     class Responses:
 
@@ -34,10 +40,10 @@ class GeminiAIClient:
 
             output_text = response.text
 
-            if not output_text:
+            if not output_text or not output_text.strip():
                 raise ValueError("Gemini returned an empty response.")
 
-            return SimpleNamespace(output_text=output_text)
+            return SimpleNamespace(output_text=output_text.strip())
 
     @property
     def responses(self):

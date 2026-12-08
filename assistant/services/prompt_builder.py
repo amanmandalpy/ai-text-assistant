@@ -17,6 +17,9 @@ def build_prompt(user_text, action):
         5. Use bullet points when helpful.
         6. Keep the summary concise.
         7. Return only the summary.
+        8. If the provided text is a question rather than content
+   to summarize, politely explain that the user should
+   provide a paragraph or document to summarize.
         """
 
     elif action == "explain":

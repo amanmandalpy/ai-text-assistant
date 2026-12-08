@@ -9,14 +9,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>AI Text Assistant | Smart Writing Workspace</title>
-
-    <meta name="description" content="Your smart AI workspace for summarizing, explaining and translating text.">
+    <title>AI Text Assistant</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
 
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
@@ -29,25 +30,37 @@
     <header class="header">
 
         <a href="{% url 'home' %}" class="brand">
+
             <div class="brand-icon">✦</div>
 
             <div class="brand-text">
                 <strong>AI Assistant</strong>
                 <span>Smart Writing Workspace</span>
             </div>
+
         </a>
 
         <div class="header-right">
+
             <span class="powered-badge">
                 <span class="status-dot"></span>
                 Powered by Gemini AI
             </span>
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="logout-btn">
+                    Logout
+                </button>
+            </form>
+
         </div>
 
     </header>
 
 
-    <!-- HERO -->
+    <!-- HERO SECTION -->
     <section class="hero">
 
         <div class="hero-label">
@@ -76,10 +89,7 @@
 
                 <div>
                     <h2>What would you like to do?</h2>
-
-                    <p>
-                        Enter your content and choose an AI tool.
-                    </p>
+                    <p>Enter your content and choose an AI tool.</p>
                 </div>
 
                 <div class="heading-icon">✧</div>
@@ -87,11 +97,10 @@
             </div>
 
 
-            <!-- FORM -->
+            <!-- ASSISTANT FORM -->
             <form method="POST" id="assistantForm">
 
                 {% csrf_token %}
-
 
                 <!-- TEXT INPUT -->
                 <div class="input-section">
@@ -108,7 +117,6 @@
 
                     </div>
 
-
                     {{ form.user_text }}
 
                     {% if form.user_text.errors %}
@@ -117,10 +125,11 @@
                         </div>
                     {% endif %}
 
-
                     <div class="input-footer">
 
-                        <span id="charCount">0 / 1000 characters</span>
+                        <span id="charCount">
+                            0 / 1000 characters
+                        </span>
 
                         <button
                             type="button"
@@ -134,21 +143,13 @@
                 </div>
 
 
-                <!-- ACTION SELECTION -->
+                <!-- ACTION OPTIONS -->
                 <div class="action-section">
 
                     <div class="action-heading">
-
-                        <div>
-                            <h3>Choose your AI tool</h3>
-
-                            <p>
-                                Select the result you want to generate.
-                            </p>
-                        </div>
-
+                        <h3>Choose your AI tool</h3>
+                        <p>Select the result you want to generate.</p>
                     </div>
-
 
                     <div class="action-options">
 
@@ -172,18 +173,14 @@
                                 <span class="action-icon">
 
                                     {% if value == "summarize" %}
-                                        <span>▤</span>
-
+                                        ▤
                                     {% elif value == "explain" %}
-                                        <span>✧</span>
-
+                                        ✧
                                     {% elif value == "translate" %}
-                                        <span>文</span>
-
+                                        文
                                     {% endif %}
 
                                 </span>
-
 
                                 <span class="action-details">
 
@@ -223,8 +220,11 @@
                 </div>
 
 
-                <!-- SUBMIT -->
-                <button type="submit" class="submit-btn" id="submitBtn">
+                <!-- SUBMIT BUTTON -->
+                <button
+                    type="submit"
+                    class="submit-btn"
+                    id="submitBtn">
 
                     <span id="buttonText">
                         Generate Response
@@ -243,7 +243,7 @@
         </section>
 
 
-        <!-- RESULT -->
+        <!-- AI RESULT -->
         {% if result %}
 
             <section class="result-card" id="assistantResult">
@@ -262,7 +262,6 @@
                     </div>
 
                 </div>
-
 
                 <div class="result-content ai-response">
                     {{ result|markdown_format }}
@@ -286,17 +285,14 @@
         {% endif %}
 
 
-        <!-- CHAT HISTORY -->
+        <!-- RECENT CONVERSATIONS -->
         <section class="history-section">
 
             <div class="history-heading">
 
                 <div>
                     <h2>Recent Conversations</h2>
-
-                    <p>
-                        Your previous AI interactions.
-                    </p>
+                    <p>Your previous AI interactions.</p>
                 </div>
 
                 <span class="history-count">
@@ -313,7 +309,7 @@
                     <div class="history-top">
 
                         <span class="history-action">
-                            {{ chat.get_action_display|default:chat.action }}
+                            {{ chat.action|title }}
                         </span>
 
                         <small>
@@ -337,7 +333,6 @@
                     </div>
 
 
-                    <!-- HISTORY ACTIONS -->
                     <div class="history-footer">
 
                         <a
@@ -346,7 +341,6 @@
                             View Details →
                         </a>
 
-
                         <form
                             method="POST"
                             action="{% url 'delete_chat' chat.id %}"
@@ -354,7 +348,9 @@
 
                             {% csrf_token %}
 
-                            <button type="submit" class="delete-btn">
+                            <button
+                                type="submit"
+                                class="delete-btn">
                                 Delete conversation
                             </button>
 
@@ -392,9 +388,7 @@
             ✦ AI Assistant
         </div>
 
-        <p>
-            Built with Django and Gemini AI
-        </p>
+        <p>Built with Django and Gemini AI</p>
 
         <span>
             © {% now "Y" %} AI Text Assistant
@@ -405,147 +399,8 @@
 </div>
 
 
-<!-- JAVASCRIPT -->
-<script>
-
-    const textarea = document.getElementById("id_user_text");
-    const charCount = document.getElementById("charCount");
-    const clearButton = document.getElementById("clearText");
-
-    const form = document.getElementById("assistantForm");
-    const submitButton = document.getElementById("submitBtn");
-    const buttonText = document.getElementById("buttonText");
-    const buttonArrow = document.getElementById("buttonArrow");
-
-
-    // Character Counter
-    if (textarea && charCount) {
-
-        function updateCharacterCount() {
-
-            const count = textarea.value.length;
-
-            charCount.textContent = `${count} / 1000 characters`;
-
-            charCount.classList.toggle("limit-reached", count >= 1000);
-
-        }
-
-        textarea.addEventListener("input", updateCharacterCount);
-
-        updateCharacterCount();
-
-    }
-
-
-    // Clear Text
-    if (clearButton && textarea) {
-
-        clearButton.addEventListener("click", function () {
-
-            textarea.value = "";
-
-            textarea.focus();
-
-            if (charCount) {
-                charCount.textContent = "0 / 1000 characters";
-                charCount.classList.remove("limit-reached");
-            }
-
-        });
-
-    }
-
-
-    // Selected Action Card
-    const actionInputs = document.querySelectorAll(
-        '.action-option input[type="radio"]'
-    );
-
-    actionInputs.forEach(function (input) {
-
-        input.addEventListener("change", function () {
-
-            document.querySelectorAll(".action-option").forEach(function (card) {
-                card.classList.remove("selected");
-            });
-
-            input.closest(".action-option").classList.add("selected");
-
-        });
-
-    });
-
-
-    // Loading State
-    if (form && submitButton) {
-
-        form.addEventListener("submit", function () {
-
-            if (!form.checkValidity()) {
-                return;
-            }
-
-            submitButton.disabled = true;
-
-            buttonText.textContent = "Generating response...";
-
-            buttonArrow.textContent = "⏳";
-
-            submitButton.classList.add("loading");
-
-        });
-
-    }
-
-
-    // Copy AI Response
-    const copyButton = document.getElementById("copyResponse");
-
-    if (copyButton) {
-
-        copyButton.addEventListener("click", async function () {
-
-            const response = document.querySelector(
-                "#assistantResult .result-content"
-            );
-
-            if (!response) return;
-
-            try {
-
-                await navigator.clipboard.writeText(
-                    response.innerText
-                );
-
-                copyButton.textContent = "Copied!";
-
-                setTimeout(function () {
-                    copyButton.textContent = "Copy response";
-                }, 2000);
-
-            } catch (error) {
-
-                copyButton.textContent = "Copy unavailable";
-
-            }
-
-        });
-
-    }
-
-
-    // Scroll to result after response
-    const result = document.getElementById("assistantResult");
-
-    if (result) {
-        result.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-</script>
+<!-- EXTERNAL JAVASCRIPT -->
+<script src="{% static 'js/main.js' %}" defer></script>
 
 </body>
 </html>

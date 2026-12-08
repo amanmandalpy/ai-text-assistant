@@ -1,8 +1,11 @@
 from unittest.mock import Mock, patch
 
+import httpx
+
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-import httpx
+
 from google.genai import errors as genai_errors
 
 from assistant.models import ChatHistory
@@ -10,6 +13,9 @@ from assistant.services.ai_service import generate_ai_response
 from assistant.services.prompt_builder import build_prompt
 from assistant.services.client_factory import get_ai_client_instance
 from assistant.services.logger import logger
+
+User = get_user_model()
+
 
 # ==========================================
 # 1. AI SERVICE TESTS
@@ -133,6 +139,15 @@ class LoggingTests(SimpleTestCase):
 
 class AssistantViewTests(TestCase):
 
+    def setUp(self):
+
+        self.user = User.objects.create_user(
+            username="assistant_test_user",
+            password="TestPassword123!",
+        )
+
+        self.client.force_login(self.user)
+
     @patch("assistant.views.generate_ai_response")
     @patch("assistant.views.get_ai_client_instance")
     def test_home_post_success(
@@ -172,10 +187,9 @@ class AssistantViewTests(TestCase):
             "Django is a web framework.",
         )
 
-        self.assertEqual(
-            chat.action,
-            "explain",
-        )
+        self.assertEqual(chat.action, "explain")
+
+        self.assertEqual(chat.user, self.user)
 
         self.assertContains(
             response,
@@ -274,6 +288,7 @@ class AssistantViewTests(TestCase):
     def test_gemini_authentication_error(self):
 
         for status_code in (401, 403):
+
             with self.subTest(status_code=status_code):
 
                 self.assert_gemini_api_error(
@@ -360,6 +375,7 @@ class AssistantViewTests(TestCase):
         )
 
     def test_gemini_network_timeout(self):
+
         with (
             patch("assistant.views.get_ai_client_instance"),
             patch(
@@ -367,6 +383,7 @@ class AssistantViewTests(TestCase):
                 side_effect=httpx.TimeoutException("Simulated timeout"),
             ),
         ):
+
             response = self.client.post(
                 reverse("home"),
                 {
@@ -379,9 +396,14 @@ class AssistantViewTests(TestCase):
             response,
             "The AI service took too long to respond.",
         )
-        self.assertEqual(ChatHistory.objects.count(), 0)
+
+        self.assertEqual(
+            ChatHistory.objects.count(),
+            0,
+        )
 
     def test_gemini_connection_error(self):
+
         with (
             patch("assistant.views.get_ai_client_instance"),
             patch(
@@ -389,6 +411,7 @@ class AssistantViewTests(TestCase):
                 side_effect=httpx.ConnectError("Simulated connection failure"),
             ),
         ):
+
             response = self.client.post(
                 reverse("home"),
                 {
@@ -401,7 +424,11 @@ class AssistantViewTests(TestCase):
             response,
             "Could not connect to the AI service.",
         )
-        self.assertEqual(ChatHistory.objects.count(), 0)
+
+        self.assertEqual(
+            ChatHistory.objects.count(),
+            0,
+        )
 
 
 # ==========================================
@@ -413,26 +440,40 @@ class ChatHistoryTests(TestCase):
 
     def setUp(self):
 
+        self.user = User.objects.create_user(
+            username="chat_test_user",
+            password="TestPassword123!",
+        )
+
+        self.other_user = User.objects.create_user(
+            username="other_chat_user",
+            password="TestPassword456!",
+        )
+
+        self.client.force_login(self.user)
+
         self.chat = ChatHistory.objects.create(
+            user=self.user,
             user_message="Explain Django",
             ai_response="Django is a Python web framework.",
             action="explain",
         )
 
     def test_chat_detail_success(self):
-        chat = ChatHistory.objects.create(
-            user_message="Explain Django",
-            ai_response="Django is a Python web framework.",
-            action="explain",
-        )
 
-        response = self.client.get(reverse("chat_detail", args=[chat.id]))
+        response = self.client.get(reverse("chat_detail", args=[self.chat.id]))
 
         self.assertEqual(response.status_code, 200)
+
         self.assertContains(response, "Explain Django")
-        self.assertContains(response, "Django is a Python web framework.")
+
+        self.assertContains(
+            response,
+            "Django is a Python web framework.",
+        )
 
     def test_chat_detail_not_found(self):
+
         response = self.client.get(reverse("chat_detail", args=[99999]))
 
         self.assertEqual(response.status_code, 404)
@@ -450,6 +491,8 @@ class ChatHistoryTests(TestCase):
             chat.ai_response,
             "Django is a Python web framework.",
         )
+
+        self.assertEqual(chat.user, self.user)
 
     def test_delete_chat_success(self):
 
@@ -470,3 +513,133 @@ class ChatHistoryTests(TestCase):
         response = self.client.post(reverse("delete_chat", args=[99999]))
 
         self.assertEqual(response.status_code, 404)
+
+    # --------------------------------------
+    # User Data Privacy Tests
+    # --------------------------------------
+
+    def test_user_cannot_view_other_users_chat(self):
+
+        other_chat = ChatHistory.objects.create(
+            user=self.other_user,
+            user_message="Private question",
+            ai_response="Private response",
+            action="explain",
+        )
+
+        response = self.client.get(reverse("chat_detail", args=[other_chat.id]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_user_cannot_delete_other_users_chat(self):
+
+        other_chat = ChatHistory.objects.create(
+            user=self.other_user,
+            user_message="Private question",
+            ai_response="Private response",
+            action="explain",
+        )
+
+        response = self.client.post(reverse("delete_chat", args=[other_chat.id]))
+
+        self.assertEqual(response.status_code, 404)
+
+        self.assertTrue(ChatHistory.objects.filter(id=other_chat.id).exists())
+
+
+# ==========================================
+# 6. AUTHENTICATION TESTS
+# ==========================================
+
+
+class AuthenticationTests(TestCase):
+
+    def setUp(self):
+
+        self.user = User.objects.create_user(
+            username="auth_test_user",
+            password="TestPassword123!",
+        )
+
+    def test_register_page_loads(self):
+
+        response = self.client.get(reverse("register"))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_registration_success(self):
+
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "new_test_user",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        new_user = User.objects.get(username="new_test_user")
+
+        self.assertTrue(new_user.check_password("StrongPassword123!"))
+
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+
+    def test_login_page_loads(self):
+
+        response = self.client.get(reverse("login"))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_login_success(self):
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "auth_test_user",
+                "password": "TestPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+
+    def test_login_invalid_password(self):
+
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "auth_test_user",
+                "password": "WrongPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+
+    def test_logout_success(self):
+
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("logout"))
+
+        self.assertEqual(response.status_code, 302)
+
+        self.assertNotIn(
+            "_auth_user_id",
+            self.client.session,
+        )
+
+    def test_anonymous_user_redirected_from_home(self):
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 302)
+
+        self.assertIn(
+            reverse("login"),
+            response.url,
+        )
